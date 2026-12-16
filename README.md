@@ -27,7 +27,8 @@ Or export it directly: `export TMDB_API_KEY=your_key`.
 
 ## Run
 
-1. Run `Movie_Recommender_System.ipynb` once. It writes
-   `artifacts/movie_list.pkl` and `artifacts/similarity.pkl` (both gitignored,
-   since they are generated from `data/`).
-2. Start the app: `streamlit run app.py`.
+1. Start the app: `streamlit run app.py`. The first run builds
+   `artifacts/movie_list.pkl` and `artifacts/similarity.pkl` from `data/`
+   (both gitignored, since they are generated) and later runs reuse them.
+   Running `Movie_Recommender_System.ipynb` does the same thing and writes the
+   same two files.
