@@ -1,18 +1,41 @@
+import os
 import pickle
-import streamlit as st
+
 import requests
+import streamlit as st
+
+TMDB_MOVIE_URL = "https://api.themoviedb.org/3/movie/{}"
 
 
-def fetch_poster(movie_id):
-  url = "https://api.themoviedb.org/3/movie/{}?api_key=6b597b6ab89f3d87f18ad7e84262d158&language=en-US".format(movie_id)
-  data = requests.get(url).json()
-  poster_path = data['poster_path']
-  full_path = "https://image.tmdb.org/t/p/w500/" + poster_path
+def get_api_key():
+  """Read the TMDB API key from the environment.
 
-  return full_path
+  The key is never stored in this file. Set TMDB_API_KEY in your shell or in a
+  .env file (see .env.example) before running the app.
+  """
+  api_key = os.environ.get("TMDB_API_KEY", "").strip()
+  if not api_key:
+    st.error(
+        "TMDB_API_KEY is not set. Export it in your environment "
+        "(export TMDB_API_KEY=your_key) or put it in a .env file, then reload."
+    )
+    st.stop()
+  return api_key
 
 
-def recommend(movie):
+def fetch_poster(movie_id, api_key):
+  data = requests.get(
+      TMDB_MOVIE_URL.format(movie_id),
+      params={"api_key": api_key, "language": "en-US"},
+      timeout=10,
+  ).json()
+  poster_path = data.get("poster_path")
+  if not poster_path:
+    return None
+  return "https://image.tmdb.org/t/p/w500/" + poster_path
+
+
+def recommend(movie, movies, similarity, api_key):
   index = movies[movies['title'] == movie].index[0]
   distances = sorted(list(enumerate(similarity[index])), reverse=True, key=lambda x: x[1])
   recommended_movies_name = []
@@ -20,11 +43,14 @@ def recommend(movie):
   for i in distances[1:6]:
     movie_id = movies.iloc[i[0]].movie_id
     recommended_movies_name.append(movies.iloc[i[0]].title)
-    recommended_movies_poster.append(fetch_poster(movie_id))
+    recommended_movies_poster.append(fetch_poster(movie_id, api_key))
   return recommended_movies_name, recommended_movies_poster
 
 
 st.header("Movies Recommendation System Using Machine Learning")
+
+api_key = get_api_key()
+
 movies = pickle.load(open('artifacts/movie_list.pkl', 'rb'))
 similarity = pickle.load(open('artifacts/similarity.pkl', 'rb'))
 
@@ -35,24 +61,13 @@ selected_movie = st.selectbox(
 )
 
 if st.button('Show Recommendation'):
-    recommended_movies_name, recommended_movies_poster = recommend(selected_movie)
+    recommended_movies_name, recommended_movies_poster = recommend(
+        selected_movie, movies, similarity, api_key
+    )
     col1, col2, col3, col4, col5 = st.columns(5)
-    with col1:
-        st.text(recommended_movies_name[0])
-        st.image(recommended_movies_poster[0])
-
-    with col2:
-        st.text(recommended_movies_name[1])
-        st.image(recommended_movies_poster[1])
-
-    with col3:
-        st.text(recommended_movies_name[2])
-        st.image(recommended_movies_poster[2])
-
-    with col4:
-        st.text(recommended_movies_name[3])
-        st.image(recommended_movies_poster[3])
-
-    with col5:
-        st.text(recommended_movies_name[4])
-        st.image(recommended_movies_poster[4])
+    columns = [col1, col2, col3, col4, col5]
+    for column, name, poster in zip(columns, recommended_movies_name, recommended_movies_poster):
+        with column:
+            st.text(name)
+            if poster:
+                st.image(poster)
