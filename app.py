@@ -1,8 +1,9 @@
 import os
-import pickle
 
 import requests
 import streamlit as st
+
+from src.artifacts import load_or_build
 
 TMDB_MOVIE_URL = "https://api.themoviedb.org/3/movie/{}"
 
@@ -11,9 +12,15 @@ def get_api_key():
   """Read the TMDB API key from the environment.
 
   The key is never stored in this file. Set TMDB_API_KEY in your shell or in a
-  .env file (see .env.example) before running the app.
+  .env file (see .env.example) before running the app, or, on Streamlit
+  Community Cloud, add it to the app's secrets.
   """
   api_key = os.environ.get("TMDB_API_KEY", "").strip()
+  if not api_key:
+    try:
+      api_key = str(st.secrets.get("TMDB_API_KEY", "")).strip()
+    except Exception:
+      api_key = ""
   if not api_key:
     st.error(
         "TMDB_API_KEY is not set. Export it in your environment "
@@ -51,8 +58,12 @@ st.header("Movies Recommendation System Using Machine Learning")
 
 api_key = get_api_key()
 
-movies = pickle.load(open('artifacts/movie_list.pkl', 'rb'))
-similarity = pickle.load(open('artifacts/similarity.pkl', 'rb'))
+@st.cache_resource(show_spinner="Building the recommender for the first time...")
+def load_data():
+  return load_or_build()
+
+
+movies, similarity = load_data()
 
 movie_list = movies['title'].values
 selected_movie = st.selectbox(
