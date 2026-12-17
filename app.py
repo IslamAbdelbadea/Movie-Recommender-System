@@ -82,3 +82,14 @@ if st.button('Show Recommendation'):
             st.text(name)
             if poster:
                 st.image(poster)
+
+st.divider()
+st.subheader("About")
+st.markdown(
+    "This product uses the TMDB API but is not endorsed or certified by TMDB."
+)
+st.image("assets/tmdb-logo.png", width=140)
+st.caption(
+    "Movie data and posters come from [TMDB](https://www.themoviedb.org). "
+    "Recommender built by Islam Abdelbadie."
+)
