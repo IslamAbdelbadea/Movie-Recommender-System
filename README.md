@@ -1,3 +1,5 @@
+> A newer, measured version of this work lives at https://github.com/IslamAbdelbadea/movie-recsys-hybrid: implicit ALS over MovieLens 32M with an offline evaluation, and a live demo at https://movie-recsys-hybrid.streamlit.app
+
 # Movies recommender system
 
 Content-based movie recommender built on the TMDB 5000 dataset: tags are built
